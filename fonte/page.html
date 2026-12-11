@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gerador de vídeo de aniversário ILUMI</title>
+<meta name="claude:search" content="Gerador de vídeo de aniversário da ILUMI que roda no navegador. A pessoa envia a foto do aniversariante, digita o nome, enquadra o rosto no círculo com prévia ao vivo e baixa o vídeo MP4 vertical 1080×1920 com a animação 3D e a trilha do template. Fundo verde esmeralda com detalhes dourados, como um estúdio de vídeo de uma tela só.">
+<style>
+/* VOICE: institucional, calmo, celebrativo sem exagero
+   IDEA: a mesa de edição do vídeo da marca; a prévia 9:16 é o próprio produto
+   PICTURE: o quadro do vídeo ao vivo, grande, à direita (no celular, em cima)
+   COLOUR and TYPE: esmeralda profundo + dourado ILUMI; Inter Display (a mesma do vídeo)
+   LAYOUT: coluna de passos numerados à esquerda, palco vertical à direita */
+:root{color-scheme:dark;--bg:#04170d;--panel:#0a2616;--line:#1d4a2f;--ink:#f3f6f1;--mute:#a9c2b2;--gold:#e9c063;--gold2:#fbe7a8;--err:#ffb4a2}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html{background:var(--bg)}
+body{margin:0;background:radial-gradient(120% 900px at 70% 0,#0d4a26 0,var(--bg) 70%) no-repeat var(--bg);color:var(--ink);font:16px/1.55 "Inter Display",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip;min-height:100vh}
+header{display:flex;align-items:center;gap:18px;padding:22px max(5vw,16px) 0;max-width:1240px;margin:0 auto}
+header img{height:34px;width:auto}
+header span{color:var(--mute);font-size:14px;border-left:1px solid var(--line);padding-left:18px}
+main{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:clamp(24px,4vw,56px);max-width:1240px;margin:0 auto;padding:22px max(5vw,16px) 48px;align-items:start}
+h1{font-size:clamp(32px,4.2vw,48px);line-height:1.05;margin:10px 0 10px;font-weight:800;text-wrap:balance;letter-spacing:-.01em}
+.lead{color:var(--mute);margin:0 0 26px;max-width:54ch}
+ol{list-style:none;margin:0;padding:0;display:grid;gap:14px}
+.step{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px 20px}
+.step h2{margin:0 0 12px;font-size:18px;font-weight:700;display:flex;gap:12px;align-items:center}
+.n{flex:none;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(#fbe7a8,#c08f2f);color:#1f1500;font-size:14px;font-weight:800}
+#drop{display:flex;align-items:center;gap:14px;border:1.5px dashed #3c7a55;border-radius:12px;padding:14px 16px;cursor:pointer;transition:border-color .2s,background .2s}
+#drop:hover,#drop.over{border-color:var(--gold);background:rgba(233,192,99,.06)}
+#drop.ok{border-style:solid}
+#drop b{display:block}#drop small{color:var(--mute);font-size:14px}
+#arquivo{position:absolute;width:1px;height:1px;opacity:0}
+#drop:focus-within{outline:2px solid var(--gold);outline-offset:2px}
+input[type=text]{width:100%;font:inherit;font-size:20px;font-weight:700;letter-spacing:.02em;padding:12px 14px;border-radius:10px;border:1px solid #2f6a46;background:#06190e;color:var(--ink);text-transform:uppercase}
+input[type=text]::placeholder{text-transform:none;font-weight:500;color:#6f8f7b;letter-spacing:0}
+input:focus-visible,button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+input[type=range]{flex:1;accent-color:var(--gold);height:44px;min-width:140px}
+.hint{color:var(--mute);font-size:14px;margin:10px 0 0}
+.warn{color:var(--gold2);font-size:14px;margin:10px 0 0}
+button{font:inherit;font-weight:700;border-radius:10px;border:1px solid #2f6a46;background:#0e3320;color:var(--ink);min-height:44px;padding:0 16px;cursor:pointer}
+button:hover{border-color:var(--gold)}
+button[aria-pressed=true]{background:#1a4d31;border-color:var(--gold)}
+.mv{display:grid;grid-template-columns:repeat(3,44px);gap:4px}
+.mv button{padding:0;width:44px}
+.mv span{width:44px}
+.ajn{margin-top:12px}.ajn summary{cursor:pointer;font-weight:700;color:var(--gold2);min-height:44px;display:flex;align-items:center}
+.lb{width:64px}.row b{min-width:9.5em;text-align:right;font-size:14px}
+.primary{width:100%;min-height:56px;font-size:18px;border:0;background:linear-gradient(#fbe7a8,#e9c063 50%,#c08f2f);color:#1f1500}
+.primary:disabled{filter:grayscale(1) brightness(.6);cursor:not-allowed}
+.bar{height:6px;border-radius:3px;background:#06190e;overflow:hidden;margin-top:14px;display:none}
+.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#c08f2f,#fbe7a8);transition:width .2s}
+body.busy .bar{display:block}
+#status{min-height:1.5em;margin:10px 0 0;font-size:15px}#status.err{color:var(--err)}
+#resultado{margin-top:16px;display:grid;grid-template-columns:120px minmax(0,1fr);gap:16px;align-items:center}
+#resultado video{width:120px;aspect-ratio:9/16;border-radius:10px;background:#000}
+#res-info{color:var(--mute);font-size:14px;overflow-wrap:anywhere;margin:0 0 10px}
+aside{position:sticky;top:16px;display:grid;gap:12px;justify-items:center}
+#palco{position:relative;height:min(80vh,780px);aspect-ratio:9/16;border-radius:22px;overflow:hidden;background:#02120a;box-shadow:0 30px 80px rgba(0,0,0,.5),0 0 0 1px #24553a}
+#palco canvas{position:absolute;inset:0;width:100%!important;height:100%!important;touch-action:none;cursor:grab}
+#palco canvas:active{cursor:grabbing}
+#carregando{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:24px;color:var(--mute)}
+body.busy #palco canvas{pointer-events:none}
+.cenas{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+footer{max-width:1240px;margin:0 auto;padding:0 max(5vw,16px) 32px;color:var(--mute);font-size:14px}
+@media(max-width:860px){main{grid-template-columns:minmax(0,1fr)}aside{position:static;order:-1}#palco{height:min(70vh,640px)}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header><img src="__LOGO__" alt="ILUMI"><span>Vídeo de aniversário</span></header>
+<main>
+<section>
+<h1>Gere o vídeo de aniversário em três passos</h1>
+<p class="lead">Mesma animação 3D, mesma trilha e mesma duração de sempre. Só mudam a foto e o nome. Tudo acontece aqui no seu navegador: a foto não é enviada para lugar nenhum.</p>
+<ol>
+<li class="step">
+<h2><span class="n">1</span>Foto do aniversariante</h2>
+<label id="drop"><input id="arquivo" type="file" accept="image/*"><div><b id="foto-nome">Escolher foto</b><small>Clique ou arraste a imagem para cá (JPG ou PNG)</small></div></label>
+<p class="warn" id="aviso-foto" hidden>Essa foto é pequena e pode sair sem nitidez. Se tiver uma versão maior, prefira.</p>
+</li>
+<li class="step">
+<h2><span class="n">2</span>Nome</h2>
+<input id="nome" type="text" autocomplete="off" spellcheck="false" maxlength="40" placeholder="Ex.: Israel">
+<p class="hint">Aparece em letras maiúsculas e em 3D. Nomes curtos ficam maiores; um nome só ou nome e sobrenome funcionam melhor.</p>
+<p class="warn" id="aviso-nome" hidden>Nome longo: ele foi reduzido para caber. Se ficou pequeno, use só o primeiro nome ou nome e sobrenome.</p>
+<details class="ajn"><summary>Ajustar tamanho e posição do nome</summary>
+<div class="row"><span class="lb">Tamanho</span><input id="ns" type="range" min="0.5" max="1.6" step="0.01" value="1" aria-label="Tamanho do nome"><b id="ns-v">100%</b></div>
+<div class="row"><span class="lb">Altura</span><input id="ny" type="range" min="-200" max="200" step="2" value="0" aria-label="Posição vertical do nome"><b id="ny-v">centro</b></div>
+<div class="row"><span class="lb">Lado</span><input id="nx" type="range" min="-200" max="200" step="2" value="0" aria-label="Posição horizontal do nome"><b id="nx-v">centro</b></div>
+<button id="nome-reset">Voltar ao padrão</button>
+</details>
+</li>
+<li class="step" id="ajuste" hidden>
+<h2><span class="n">3</span>Enquadrar o rosto</h2>
+<p class="hint" style="margin:0 0 8px">Arraste a foto dentro do círculo da prévia e use o zoom até o rosto ficar no centro. Em foto com mais gente, aproxime até sobrar só o aniversariante.</p>
+<div class="row"><span>Zoom</span><input id="zoom" type="range" min="1" max="3" step="0.01" value="1" aria-label="Zoom da foto"><b id="zoom-v">1.00×</b></div>
+<div class="row" style="margin-top:6px;justify-content:space-between">
+<div class="mv" aria-label="Mover a foto"><span></span><button data-mv="0,-1" aria-label="Para cima">↑</button><span></span><button data-mv="-1,0" aria-label="Para a esquerda">←</button><button data-mv="0,1" aria-label="Para baixo">↓</button><button data-mv="1,0" aria-label="Para a direita">→</button></div>
+<button id="centro">Recomeçar enquadramento</button>
+</div>
+</li>
+<li class="step">
+<h2><span class="n" id="n4">3</span>Gerar e baixar</h2>
+<button class="primary" id="gerar" disabled>Gerar vídeo MP4</button>
+<p class="hint" id="gerar-dica">Falta a foto e o nome.</p>
+<div class="bar"><i id="barra"></i></div>
+<p id="status" role="status" aria-live="polite"></p>
+<div id="resultado" hidden>
+<video id="video" controls playsinline></video>
+<div><p id="res-info"></p><button class="primary" id="baixar">Baixar vídeo</button><p class="hint">A capa do vídeo é a tela com a foto, pronta para WhatsApp e Instagram.</p></div>
+</div>
+</li>
+</ol>
+</section>
+<aside>
+<div id="palco"><div id="carregando">Abrindo o estúdio 3D…</div></div>
+<div class="cenas"><button id="cena-foto" aria-pressed="true">Tela da foto</button><button id="cena-nome">Tela do nome</button><button id="play">Assistir prévia com som</button></div>
+</aside>
+</main>
+<footer>Funciona no Google Chrome e no Microsoft Edge atualizados, de preferência no computador. Vídeo 1080×1920, 30 quadros por segundo, 23 segundos.</footer>
+<script>
+{ // o passo "Gerar" vira 4 quando o enquadramento aparece
+  const a = document.getElementById('ajuste'); new MutationObserver(() => { document.getElementById('n4').textContent = a.hidden ? '3' : '4'; }).observe(a, { attributes: true }); }
+</script>
+<script>__APP__</script>
+</body>
+</html>
